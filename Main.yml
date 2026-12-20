@@ -1,0 +1,51 @@
+
+name: 24h-Horizon-widget APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Preuzmi repozitorijum
+        uses: actions/checkout@v4
+
+      - name: Raspakuj ZIP
+        run: |
+          mkdir -p extracted
+          unzip -o 24h-Horizon-widget.zip -d extracted
+
+      - name: Podesi Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Podesi Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Pronađi Android projekat
+        run: |
+          find extracted -name gradlew -type f
+
+      - name: Izgradi APK
+        run: |
+          GRADLE_FILE=$(find extracted -name gradlew -type f | head -n 1)
+          chmod +x "$GRADLE_FILE"
+          cd "$(dirname "$GRADLE_FILE")"
+          ./gradlew assembleDebug
+
+      - name: Sačuvaj APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: 24h-Horizon-widget
+          path: extracted/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
